@@ -16,7 +16,10 @@ const SECRET = (Deno.env.get('KASHIER_SECRET_KEY') || '').trim();
 const HOSTS = MODE === 'live' ? ['https://api.kashier.io'] : ['https://test-api.kashier.io', 'https://api.kashier.io'];
 const AUTHS = [SECRET, `Bearer ${SECRET}`];
 const BOOKS_REPO = (Deno.env.get('BOOKS_REPO') || 'walid-salama/paid-books').toLowerCase();
-const GH_TOKEN = Deno.env.get('BOOKS_GITHUB_TOKEN') || '';
+const GH_TOKEN = (Deno.env.get('BOOKS_GITHUB_TOKEN') || '').trim();
+// Optional sale message to the owner (same secrets as kashier-webhook).
+const TG_TOKEN = (Deno.env.get('TELEGRAM_BOT_TOKEN') || '').trim();
+const TG_CHATS = (Deno.env.get('TELEGRAM_CHAT_ID') || '').split(',').map(s => s.trim()).filter(Boolean);
 // One download per order, on one device. The first download ties the order to the buyer's
 // device; the same device may ask again for GRACE_MS (a dropped connection), then it closes.
 const GRACE_MS = 15 * 60 * 1000;
@@ -39,6 +42,44 @@ function db(path: string, init: RequestInit = {}) {
   const headers: Record<string, string> = { apikey: SERVICE, 'Content-Type': 'application/json', Prefer: 'return=representation' };
   if (SERVICE.startsWith('eyJ')) headers.Authorization = `Bearer ${SERVICE}`;
   return fetch(`${SB}/rest/v1/${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> || {}) } });
+}
+
+// A sale confirmed here (the webhook was late or lost) is announced like one from the webhook.
+// Never throws and never holds the buyer up.
+const h = (s: unknown) => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+async function telegramSale(order: Record<string, any>, transaction: unknown) {
+  if (!TG_TOKEN || !TG_CHATS.length) return;
+  const time = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+  const text = [
+    `${order.mode === 'live' ? '💰' : '🧪'} <b>عملية بيع جديدة${order.mode === 'live' ? '' : ' (وضع تجريبي)'}</b> ✅`,
+    '',
+    `📘 <b>الكتاب:</b> ${h(order.title)}`,
+    `💵 <b>المبلغ:</b> ${h(Number(order.amount).toFixed(2))} جنيه`,
+    `🧾 <b>رقم الطلب:</b> <code>${h(String(order.id).slice(0, 8).toUpperCase())}</code>`,
+    transaction ? `🔖 <b>رقم العملية في Kashier:</b> <code>${h(transaction)}</code>` : null,
+    `🕒 <b>الوقت:</b> ${h(time)}`,
+    '',
+    '✔️ اتأكدنا من Kashier مباشرة إن العملية ناجحة والمبلغ مطابق.',
+  ].filter(l => l !== null).join('\n');
+  let ok = true;
+  const results: string[] = [];
+  for (const chat of TG_CHATS) {
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const out = await r.json().catch(() => ({}));
+      results.push(`${r.status} ${out.description || ''}`.trim());
+      if (!r.ok) ok = false;
+    } catch (e) {
+      ok = false;
+      results.push(String((e as Error).message || e).slice(0, 120));
+    }
+  }
+  await db('payment_events', { method: 'POST', body: JSON.stringify({ order_id: order.id, source: 'telegram', valid: ok, status: ok ? 'sent' : 'failed', payload: { results } }) }).catch(() => {});
 }
 
 // Asks Kashier for the order. Paid only if a successful payment for exactly this amount shows up.
@@ -112,6 +153,9 @@ Deno.serve(async req => {
       body: JSON.stringify({ p_order: id, p_amount: k.amount, p_currency: k.currency, p_transaction: k.transaction ? String(k.transaction) : null, p_kashier_order: k.kashierOrder ? String(k.kashierOrder) : null }),
     });
     const res = r.ok ? await r.json() : 'error';
+    // 'paid' only at the moment the order turns paid: the webhook, if it comes too, gets
+    // 'already_paid' and stays quiet, so the owner hears about each sale once.
+    if (res === 'paid') await telegramSale(order, k.transaction);
     return json(req, { status: res === 'paid' || res === 'already_paid' ? 'paid' : 'pending', note: res });
   }
 
