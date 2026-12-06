@@ -317,12 +317,9 @@
 
   // Every way Kashier takes money on this store, shown on each book for sale.
   window.payMethods = () => `<div class="pay-methods">
-      <div class="pm"><i>${ic('lock', 18)}</i><span><b>الكروت</b><small>فيزا · ماستركارد · ميزة · أمريكان إكسبريس</small></span></div>
-      <div class="pm"><i>${ic('phone', 18)}</i><span><b>المحافظ الإلكترونية</b><small>فودافون كاش وكل المحافظ</small></span></div>
-      <div class="pm"><i>${ic('external', 18)}</i><span><b>إنستاباي</b><small>InstaPay</small></span></div>
-      <div class="pm"><i>${ic('chart', 18)}</i><span><b>تقسيط البنوك</b><small>على كروت البنوك المشاركة</small></span></div>
-      <div class="pm"><i>${ic('clock', 18)}</i><span><b>اشتري دلوقتي وادفع بعدين</b><small>valU و Contact وغيرهم</small></span></div>
-      <div class="pm"><i>${ic('gift', 18)}</i><span><b>بساطة</b><small>Basata</small></span></div>
+      <div class="pm"><i>${ic('lock', 18)}</i><span><b>فيزا</b><small>Visa</small></span></div>
+      <div class="pm"><i>${ic('lock', 18)}</i><span><b>ماستركارد</b><small>Mastercard</small></span></div>
+      <div class="pm"><i>${ic('phone', 18)}</i><span><b>المحافظ الإلكترونية</b><small>فودافون كاش · اتصالات كاش · أورنج كاش · وي باي</small></span></div>
     </div>`;
 
   window.bookFacts = function (book) {
@@ -362,14 +359,11 @@
             <div class="bk-price"><span>السعر</span><b>${esc(window.fmtPrice(post.price))}</b><small>دفعة واحدة · من غير اشتراك</small></div>
             <button class="buy-btn" data-act="buy" ${s.buying ? 'disabled' : ''}>
               ${s.buying ? '<span class="spinner" aria-hidden="true"></span> جاري تجهيز الدفع...' : `${ic('lock', 20)} اشترِ الآن`}</button>
-            <div class="bk-pay">${window.payLogos()}<small>ادفع بأي طريقة عن طريق Kashier:</small></div>
+            <div class="bk-pay">${window.payLogos()}<small>الدفع عن طريق Kashier:</small></div>
             <ul class="pm-chips">
-              <li>${ic('lock', 14)} الكروت: فيزا · ماستركارد · ميزة · أمريكان إكسبريس</li>
+              <li>${ic('lock', 14)} فيزا</li>
+              <li>${ic('lock', 14)} ماستركارد</li>
               <li>${ic('phone', 14)} المحافظ الإلكترونية</li>
-              <li>${ic('external', 14)} إنستاباي</li>
-              <li>${ic('chart', 14)} تقسيط البنوك</li>
-              <li>${ic('clock', 14)} اشتري دلوقتي وادفع بعدين (valU و Contact)</li>
-              <li>${ic('gift', 14)} بساطة</li>
             </ul>
             <p class="bk-terms">التحميل مرة واحدة على جهاز واحد، والبيع نهائي ومفيهوش استرجاع. بالضغط على "اشترِ الآن" انت موافق على <a href="/terms.html">الشروط</a> و<a href="/refund.html">سياسة الاسترجاع</a>.</p>
           </div>
@@ -383,7 +377,7 @@
       <section class="bk-sec"><h2>إزاي تشتري؟</h2>
         <ol class="bk-steps">
           <li><b>اضغط "اشترِ الآن"</b><span>هتتحوّل على طول لصفحة الدفع الآمنة لبوابة Kashier.</span></li>
-          <li><b>ادفع بالطريقة اللي تريحك</b><span>كارت، محفظة، إنستاباي، أو تقسيط.</span></li>
+          <li><b>ادفع بالطريقة اللي تريحك</b><span>فيزا أو ماستركارد أو محفظة إلكترونية.</span></li>
           <li><b>حمّل الكتاب فورًا</b><span>أول ما الدفع يتأكد، صفحة التحميل الخاصة بيك هتفتح لوحدها.</span></li>
         </ol></section>
       <p class="bk-legal"><a href="/terms.html">الشروط والأحكام</a> · <a href="/refund.html">سياسة الاسترجاع</a> · <a href="/privacy.html">سياسة الخصوصية</a> · <a href="/contact.html">تواصل معنا</a></p>

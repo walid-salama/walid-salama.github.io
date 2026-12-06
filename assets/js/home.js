@@ -26,7 +26,7 @@
   $('footSocial').innerHTML = socials.map(iconLink).join('');
   $('footContact').innerHTML = contacts.map(iconLink).join('');
   $('copy').textContent = `© ${new Date().getFullYear()} ${C.siteName}. كل الحقوق محفوظة.`;
-  if ($('footPay')) $('footPay').innerHTML = `${window.payLogos()}<span>الدفع الآمن عن طريق Kashier: كروت، محافظ إلكترونية، إنستاباي، تقسيط</span>`;
+  if ($('footPay')) $('footPay').innerHTML = `${window.payLogos()}<span>الدفع الآمن عن طريق Kashier: فيزا، ماستركارد، والمحافظ الإلكترونية</span>`;
 
   // --------------------------------------------------------------- posts
   const grid = $('grid');
