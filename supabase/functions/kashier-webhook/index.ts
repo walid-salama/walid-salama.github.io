@@ -6,7 +6,7 @@
 
 const SB = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const API_KEY = Deno.env.get('KASHIER_API_KEY') || '';
+const API_KEY = (Deno.env.get('KASHIER_API_KEY') || '').trim();
 
 function db(path: string, init: RequestInit = {}) {
   const headers: Record<string, string> = { apikey: SERVICE, 'Content-Type': 'application/json', Prefer: 'return=representation' };
