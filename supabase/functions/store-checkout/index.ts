@@ -80,8 +80,8 @@ Deno.serve(async req => {
       currency: 'EGP',
       paymentType: 'credit',
       type: 'one-time',
-      // No allowedMethods: the page offers every method active on the Kashier account
-      // (cards, wallets, InstaPay, installments, buy now pay later, Basata).
+      // The store takes Visa / Mastercard cards and mobile wallets only.
+      allowedMethods: 'card,wallet',
       display: 'ar',
       description: post.title.slice(0, 120),
       merchantRedirect: back,
