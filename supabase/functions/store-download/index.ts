@@ -11,8 +11,10 @@
 const SB = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const MODE = Deno.env.get('KASHIER_MODE') === 'live' ? 'live' : 'test';
-const SECRET = Deno.env.get('KASHIER_SECRET_KEY') || '';
-const KASHIER = MODE === 'live' ? 'https://api.kashier.io' : 'https://test-api.kashier.io';
+const SECRET = (Deno.env.get('KASHIER_SECRET_KEY') || '').trim();
+// Same as store-checkout: newer keys answer on api.kashier.io, older test keys on test-api.
+const HOSTS = MODE === 'live' ? ['https://api.kashier.io'] : ['https://test-api.kashier.io', 'https://api.kashier.io'];
+const AUTHS = [SECRET, `Bearer ${SECRET}`];
 const BOOKS_REPO = (Deno.env.get('BOOKS_REPO') || 'walid-salama/paid-books').toLowerCase();
 const GH_TOKEN = Deno.env.get('BOOKS_GITHUB_TOKEN') || '';
 // One download per order, on one device. The first download ties the order to the buyer's
@@ -42,8 +44,15 @@ function db(path: string, init: RequestInit = {}) {
 // Asks Kashier for the order. Paid only if a successful payment for exactly this amount shows up.
 async function askKashier(order: Record<string, any>) {
   if (!SECRET) return null;
-  const r = await fetch(`${KASHIER}/v3/payment/orders?search=${encodeURIComponent(order.id)}`, { headers: { Authorization: SECRET } });
-  const body = await r.json().catch(() => ({}));
+  let r!: Response;
+  let body: any = {};
+  outer: for (const host of HOSTS) {
+    for (const auth of AUTHS) {
+      r = await fetch(`${host}/v3/payment/orders?search=${encodeURIComponent(order.id)}`, { headers: { Authorization: auth } });
+      body = await r.json().catch(() => ({}));
+      if (r.status !== 401) break outer;
+    }
+  }
   const list: any[] = Array.isArray(body.data) ? body.data : [];
   const mine = list.filter(o => String(o.merchantOrderId || '') === order.id);
   let paid: any = null;
