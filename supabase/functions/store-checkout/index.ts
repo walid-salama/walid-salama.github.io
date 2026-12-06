@@ -7,11 +7,15 @@
 const SB = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const MODE = Deno.env.get('KASHIER_MODE') === 'live' ? 'live' : 'test';
-const MID = Deno.env.get('KASHIER_MID') || '';
-const API_KEY = Deno.env.get('KASHIER_API_KEY') || '';
-const SECRET = Deno.env.get('KASHIER_SECRET_KEY') || '';
+// Keys are trimmed: a pasted key often carries a stray space or line break.
+const MID = (Deno.env.get('KASHIER_MID') || '').trim();
+const API_KEY = (Deno.env.get('KASHIER_API_KEY') || '').trim();
+const SECRET = (Deno.env.get('KASHIER_SECRET_KEY') || '').trim();
 const SITE = (Deno.env.get('SITE_URL') || 'https://walid-salama.github.io').replace(/\/+$/, '');
-const KASHIER = MODE === 'live' ? 'https://api.kashier.io' : 'https://test-api.kashier.io';
+// Kashier's newer secret keys answer on api.kashier.io in both modes; older test keys on
+// test-api. Each is tried in turn, raw key first, then with "Bearer", until one is accepted.
+const HOSTS = MODE === 'live' ? ['https://api.kashier.io'] : ['https://test-api.kashier.io', 'https://api.kashier.io'];
+const AUTHS = [SECRET, `Bearer ${SECRET}`];
 const ORIGINS = ['https://walid-salama.github.io', 'https://abu-hanin.pages.dev', 'http://localhost:8080', 'http://127.0.0.1:8080'];
 
 function cors(req: Request) {
@@ -69,10 +73,7 @@ Deno.serve(async req => {
   const order = (await or.json())[0];
 
   const back = `${SITE}/order.html?o=${order.id}&t=${order.token}`;
-  const ks = await fetch(`${KASHIER}/v3/payment/sessions`, {
-    method: 'POST',
-    headers: { Authorization: SECRET, 'api-key': API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+  const sessionBody = JSON.stringify({
       merchantId: MID,
       order: order.id,
       amount,
@@ -92,14 +93,28 @@ Deno.serve(async req => {
       brandColor: '#10e08a',
       customer: email ? { email, reference: order.id } : { reference: order.id },
       metaData: { slug },
-    }),
   });
-  const session = await ks.json().catch(() => ({}));
-  if (!ks.ok || !session.sessionUrl) {
-    await db('payment_events', { method: 'POST', body: JSON.stringify({ order_id: order.id, source: 'session', valid: false, status: String(ks.status), payload: session }) });
+  let ks: Response | null = null;
+  let session: Record<string, any> = {};
+  const tries: string[] = []; // which host / header form answered how (never the key itself)
+  outer: for (const host of HOSTS) {
+    for (const [i, auth] of AUTHS.entries()) {
+      ks = await fetch(`${host}/v3/payment/sessions`, {
+        method: 'POST',
+        headers: { Authorization: auth, 'api-key': API_KEY, 'Content-Type': 'application/json' },
+        body: sessionBody,
+      });
+      session = await ks.json().catch(() => ({}));
+      tries.push(`${host.replace('https://', '')} ${i ? 'bearer' : 'raw'} ${ks.status}`);
+      if (ks.status !== 401) break outer;
+    }
+  }
+  if (!ks || !ks.ok || !session.sessionUrl) {
+    await db('payment_events', { method: 'POST', body: JSON.stringify({ order_id: order.id, source: 'session', valid: false, status: String(ks?.status), payload: { ...session, tries } }) });
     return json(req, { error: 'gateway', message: 'بوابة الدفع مش بترد دلوقتي. حاول تاني بعد شوية.' }, 502);
   }
   await db(`orders?id=eq.${order.id}`, { method: 'PATCH', body: JSON.stringify({ session_id: session._id || session.id || null, updated_at: new Date().toISOString() }) });
+  await db('payment_events', { method: 'POST', body: JSON.stringify({ order_id: order.id, source: 'session', valid: true, status: 'created', payload: { tries, sessionUrl: session.sessionUrl } }) });
 
   // Kashier's own example opens a test session with ?mode=test.
   let url = String(session.sessionUrl);
