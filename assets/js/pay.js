@@ -11,9 +11,10 @@
   let post = null;
   let paying = false;
 
+  // "1000 جنيه": whole pounds with no decimals or separators, so nobody misreads the amount.
   const money = n => {
-    const v = Number(n) || 0;
-    return `${v.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${(window.SITE_CONFIG.store || {}).currency || 'ج.م'}`;
+    const v = Math.round((Number(n) || 0) * 100) / 100;
+    return `${Number.isInteger(v) ? String(v) : v.toFixed(2)} جنيه`;
   };
 
   function fail(title, text) {
@@ -51,7 +52,6 @@
           </button>
           ${error ? `<p class="form-err" role="alert">${esc(error)}</p>` : ''}
           <p class="pay-note">${ic('external', 15)}<span>هيتم تحويلك لصفحة الدفع الآمنة الخاصة ببوابة <b>Kashier</b> علشان تكتب بيانات الكارت. بيانات الكارت مش بتوصل لموقعنا خالص.</span></p>
-          <p class="pay-legal">بالضغط على "ادفع الآن" انت موافق على <a href="/terms.html">الشروط والأحكام</a> و<a href="/refund.html">سياسة الاسترجاع</a>. الكتاب ملف PDF بيتحمّل مرة واحدة على جهاز واحد، والبيع نهائي.</p>
           <a class="pay-back" href="/${esc(slug)}">${ic('arrow', 15)} رجوع</a>
         </section>
       </div>`;
