@@ -9,7 +9,7 @@
   const linkFor = slug => new URL(encodeURIComponent(slug), new URL('./', location.href)).href;
   // These names already belong to real pages, so they can't be used as short links.
   const RESERVED_SLUGS = ['index', 'link', 'admin', '404', 'assets', 'supabase', 'readme', 'files', 'functions',
-    'order', 'about', 'terms', 'privacy', 'refund', 'contact'];
+    'order', 'pay', 'about', 'terms', 'privacy', 'refund', 'contact'];
   const googleReady = () => DB.isDemo || !!C.googleClientId;
   const newId = () => Math.random().toString(36).slice(2, 10);
 

@@ -365,32 +365,7 @@
     }
   }
 
-  // ---------------------------------------------------------------- buying
-  // The order id and its secret token are kept on this device, so the download page can
-  // always be found again.
-  const ORDERS_KEY = 'miftah_my_orders';
-  function rememberOrder(o) {
-    const list = window.store.get(ORDERS_KEY, []).filter(x => x.id !== o.id);
-    list.unshift(o);
-    window.store.set(ORDERS_KEY, list.slice(0, 50));
-  }
-
-  // One tap: the order is made on the server and the buyer goes straight to Kashier's page,
-  // where the card details are entered. Nothing to fill in here.
-  async function buy() {
-    if (state.buying) return;
-    state.buying = true; render();
-    try {
-      const res = await window.DB.checkout(slug, {});
-      rememberOrder({ id: res.order, token: res.token, slug, title: post.title, at: new Date().toISOString() });
-      location.href = res.url;
-      // Coming back with the browser's Back button shows the page ready again.
-      setTimeout(() => { state.buying = false; render(); }, 8000);
-    } catch (e) {
-      state.buying = false; render();
-      window.toast(e.message || 'حصلت مشكلة. حاول تاني.', 'err');
-    }
-  }
+  // Buying happens on its own page (pay.html, assets/js/pay.js): "اشترِ الآن" is a link there.
 
   // The book on a sale page spins with the mouse or a finger (view.js).
   window.bookSpin(root);
@@ -399,7 +374,6 @@
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act, id = b.dataset.id;
-    if (act === 'buy') { buy(); return; }
     if (act === 'download') {
       e.preventDefault();
       downloadFile(b, state.items.find(x => x.id === id));

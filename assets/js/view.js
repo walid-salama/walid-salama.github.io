@@ -357,8 +357,7 @@
           <ul class="bk-facts">${facts}</ul>
           <div class="bk-buy">
             <div class="bk-price"><span>السعر</span><b>${esc(window.fmtPrice(post.price))}</b><small>دفعة واحدة · من غير اشتراك</small></div>
-            <button class="buy-btn" data-act="buy" ${s.buying ? 'disabled' : ''}>
-              ${s.buying ? '<span class="spinner" aria-hidden="true"></span> جاري تجهيز الدفع...' : `${ic('lock', 20)} اشترِ الآن`}</button>
+            <a class="buy-btn" href="/pay.html?s=${encodeURIComponent(post.slug || '')}">${ic('lock', 20)} اشترِ الآن</a>
             <div class="bk-pay">${window.payLogos()}<small>الدفع عن طريق Kashier:</small></div>
             <ul class="pm-chips">
               <li>${ic('lock', 14)} فيزا</li>
